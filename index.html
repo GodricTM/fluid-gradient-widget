@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Fluid</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #06070c; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  /* fine film grain to kill banding and feel premium */
+  #grain { position: fixed; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+</style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="grain"></div>
+<script>
+  const qs = new URLSearchParams(location.search);
+  const PALETTES = {
+    dusk:   ["#ff7a59", "#ff3d77", "#7a4bff", "#1f2a6b"],
+    ocean:  ["#1fd1c1", "#2a7bff", "#1b3a8f", "#0a1f4d"],
+    forest: ["#76d275", "#1f9e6b", "#0f6b5c", "#103a3a"],
+    candy:  ["#ff8ec7", "#a98bff", "#7ad7ff", "#ffd36b"],
+  };
+  const pal = PALETTES[(qs.get("palette") || "dusk").toLowerCase()] || PALETTES.dusk;
+
+  const c = document.getElementById("c"), ctx = c.getContext("2d");
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let W, H;
+  function resize() { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; }
+  resize(); addEventListener("resize", resize);
+
+  // soft drifting blobs, each a large radial gradient
+  const blobs = pal.map((col, i) => ({
+    col, x: Math.random(), y: Math.random(),
+    ax: 0.18 + Math.random() * 0.22, ay: 0.18 + Math.random() * 0.22,
+    sx: 0.05 + Math.random() * 0.08, sy: 0.05 + Math.random() * 0.08,
+    ph: Math.random() * 10, r: 0.55 + Math.random() * 0.25,
+  }));
+  function hex(col, a) { const n = parseInt(col.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+
+  let last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (t - last < 33) return;        // ~30fps
+    last = t; const time = t / 1000;
+    ctx.fillStyle = "#06070c"; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    for (const b of blobs) {
+      const cx = (0.5 + Math.cos(time * b.sx + b.ph) * b.ax) * W;
+      const cy = (0.5 + Math.sin(time * b.sy + b.ph) * b.ay) * H;
+      const rad = b.r * Math.max(W, H);
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      g.addColorStop(0, hex(b.col, 0.55));
+      g.addColorStop(0.5, hex(b.col, 0.18));
+      g.addColorStop(1, hex(b.col, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 7); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over";
+    // gentle vignette
+    const v = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.3, W/2, H/2, Math.max(W,H)*0.75);
+    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.45)");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

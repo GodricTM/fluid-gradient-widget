@@ -1,0 +1,16 @@
+{
+  "name": "Fluid Gradient",
+  "description": "A slow, dreamy mesh gradient that drifts forever. Pure ambient screensaver.",
+  "entry": "index.html",
+  "dwellSec": 60,
+  "aspect": "16:9",
+  "category": "Ambient",
+  "author": "GodricTM",
+  "screenshots": ["screenshot.png"],
+  "config": [
+    { "key": "palette", "type": "select", "label": "Palette",
+      "options": ["dusk", "ocean", "forest", "candy"], "default": "dusk" }
+  ],
+  "urlParams": { "palette": "{palette}" },
+  "permissions": []
+}
